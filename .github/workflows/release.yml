@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify tag matches project version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' pyproject.toml)
+          expected_tag="v${version}"
+          if [[ "${GITHUB_REF_NAME}" != "${expected_tag}" ]]; then
+            echo "Release tag must be ${expected_tag}, but received ${GITHUB_REF_NAME}." >&2
+            exit 1
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run tests
+        run: uv run pytest
+
+      - name: Build exe with PyInstaller
+        working-directory: src
+        run: uv run pyinstaller py_elisa_reader.spec --noconfirm
+
+      - name: Zip build output
+        working-directory: src/dist
+        run: Compress-Archive -Path py_elisa_reader -DestinationPath ${{ github.workspace }}/py_elisa_reader-${{ github.ref_name }}-win64.zip
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: py_elisa_reader-${{ github.ref_name }}-win64.zip
+          generate_release_notes: true
