@@ -38,6 +38,20 @@ uv run pyinstaller py_elisa_reader.spec --noconfirm
 Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
 
 ## Creating a release
+Tags must follow `vMAJOR.MINOR.PATCH` (optionally `-prerelease`, e.g. `v1.2.3-rc.1`) and
+match the `version` in `pyproject.toml`. This is enforced in two places:
+- Locally, by the `pre-push` hook in `.githooks/` (once enabled, see below) — rejects the
+  `git push` of a malformed tag before it leaves your machine.
+- In CI: `tag-check.yml` fails any pushed tag that doesn't match the format, and
+  `release.yml` additionally rejects tags that don't match `pyproject.toml`'s `version`
+  or that don't point to a commit on `main`.
+
+Enable the local hook once per clone:
+```powershell
+git config core.hooksPath .githooks
+```
+
+Then, to cut a release:
 1. Update `version` in `pyproject.toml`, commit the change, and push the commit.
 2. Create and push a matching tag. For example, version `0.1.1` requires tag `v0.1.1`:
   ```powershell
