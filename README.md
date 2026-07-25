@@ -1,9 +1,22 @@
 # elisa-data-adapter
-Program for reading in IDEXX and Biocheck Elisa pdfs and write them to MS Access DataBase via odbc
+Reads IDEXX and Biochek ELISA PDF reports and writes their data into an MS Access database via ODBC.
 
 This is the public development repo. It contains source and tests only — no customer
-data, deployment staging, or historical build snapshots (those are kept in a private
-archive).
+data, deployment staging, or historical build snapshots.
+
+## Requirements
+- Windows only (uses the Microsoft Access ODBC driver).
+- Bitness of the Access Database Engine must match the built exe (64-bit, see below).
+- The target database path is hardcoded: `C:\synch\Server DB.accdb` (`DB_PATH` in `cli.py`).
+- The database must contain the `LaborbefundT` table (`TABLE_NAME` in `models.py`) with the
+  columns expected by the report layout being inserted (see `COLUMNS_BIG`/`COLUMNS_SMALL`/`COLUMNS_MULTI`).
+
+## Supported report kinds
+The report layout is auto-detected per page (`detection.py`); no user input is required.
+- `biochek` / `biochek_multi_flock` — BioChek reports, single or multi-flock
+- `idexx_small_font`, `idexx_big_font`, `idexx_titer_groups` — IDEXX report variants
+
+A page that matches none of these raises `UnknownReportKind`.
 
 ## Layout
 - `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, ...)
@@ -28,7 +41,11 @@ This creates/updates `.venv` with the runtime deps (`pymupdf`, `pyodbc`) plus de
 ```powershell
 uv run src\py_elisa_reader.py --dry-run "<pdf path>"
 ```
-`--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Or just run `uv run pytest` for the full suite.
+`--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Without it, the
+tool connects to the hardcoded Access DB path above. Or run `uv run pytest` for the full test suite.
+
+Exit codes: `0` success, `1` a known error occurred (e.g. unparseable PDF — message printed to
+stdout), `2` bad usage (no PDF path given).
 
 ## Building the exe (64-bit)
 ```powershell
@@ -40,7 +57,7 @@ Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verifie
 ## Creating a release
 Tags must follow `vMAJOR.MINOR.PATCH` (optionally `-prerelease`, e.g. `v1.2.3-rc.1`) and
 match the `version` in `pyproject.toml`. This is enforced in two places:
-- Locally, by the `pre-push` hook in `.githooks/` (once enabled, see below) — rejects the
+- Locally, by the `pre-push` hook in `.githooks/` (once enabled, see below) — rejects a
   `git push` of a malformed tag before it leaves your machine.
 - In CI: `tag-check.yml` fails any pushed tag that doesn't match the format, and
   `release.yml` additionally rejects tags that don't match `pyproject.toml`'s `version`
@@ -51,7 +68,7 @@ Enable the local hook once per clone:
 git config core.hooksPath .githooks
 ```
 
-Then, to cut a release:
+To cut a release:
 1. Update `version` in `pyproject.toml`, commit the change, and push the commit.
 2. Create and push a matching tag. For example, version `0.1.1` requires tag `v0.1.1`:
   ```powershell
@@ -59,14 +76,14 @@ Then, to cut a release:
   git push origin v0.1.1
   ```
 
-Pushing the tag runs the GitHub Actions release workflow. It runs the tests, builds the
-Windows executable, and attaches `py_elisa_reader-v0.1.1-win64.zip` to the GitHub Release.
+Pushing the tag triggers the GitHub Actions release workflow, which runs the tests, builds
+the Windows executable, and attaches `py_elisa_reader-v0.1.1-win64.zip` to the GitHub Release.
 
 Historical note: builds used to require a 32-bit Python (a separate `py32` conda env) because Access/pyodbc was 32-bit at the time — no longer the case.
 
 ## Deployment (Access front end)
-1. Copy the built `py_elisa_reader.exe` + `_internal\` folder into the Access front end's
-   application directory (path is hardcoded in the VBA button, see below).
+1. Copy the built `py_elisa_reader.exe` and `_internal\` folder into the Access front end's
+   application directory (the path is hardcoded in the VBA button, see below).
 2. Install the Microsoft Access Database Engine (`AccessDatabaseEngine.exe`) if not already present.
 3. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`):
    ```vb
@@ -84,5 +101,8 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
 - For "large" PDFs, `Firma:` must hold the Belegnummer, e.g. `443/23`.
 - `Krankheit` must be filled in completely.
 - Required positions: Datum, Stallnummer, Probenanzahl, Krankheit.
-- Problems: send the PDF + a screenshot of the error to the maintainer.
+- Problems: send the PDF plus a screenshot of the error to the maintainer.
+
+## Contributing
+Open a pull request with your change and ping the maintainer for review before merging.
 
