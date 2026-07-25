@@ -59,6 +59,11 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
    wsh.Run "cmd.exe /S /K C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe " & path, windowStyle, waitOnReturn
    ```
 
+## Contributing
+- Changes go through a PR (no direct pushes to `main`).
+- AI coding assistants are welcome — use capable/current models (e.g. at least GPT-5, Claude Sonnet 4.5+).
+- Never commit private data — PDFs, customer/lab data, credentials, etc. This repo is headed public, so keep it clean.
+
 ## Report entry conventions (for lab staff)
 - Fields are separated by `;`.
 - Belegnummer goes after `Lab.-Nr.`; Kennzeichnung is `Stall <space> Nr`.
