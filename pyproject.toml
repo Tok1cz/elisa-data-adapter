@@ -1,0 +1,16 @@
+[project]
+name = "elisa-data-adapter"
+version = "0.1.0"
+description = "Reads IDEXX and Biocheck Elisa PDFs and writes them to an MS Access database via ODBC"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "pymupdf==1.22.5",
+    "pyodbc==5.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pyinstaller",
+]

@@ -17,19 +17,23 @@ archive).
     automatically when the fixture is absent, so `pytest` still runs clean.
 - `scripts/` — standalone dev tools (e.g. `inspect_access.py`, an Access-DB ODBC inspector)
 
+## Setup
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) via `pyproject.toml`/`uv.lock` (Python 3.8, pinned in `.python-version`).
+```powershell
+uv sync
+```
+This creates/updates `.venv` with the runtime deps (`pymupdf`, `pyodbc`) plus dev deps (`pytest`, `pyinstaller`).
+
 ## Running without building the exe
 ```powershell
-.venv\Scripts\python.exe src\py_elisa_reader.py --dry-run "<pdf path>"
+uv run src\py_elisa_reader.py --dry-run "<pdf path>"
 ```
-`--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Or just run `pytest` for the full suite.
+`--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Or just run `uv run pytest` for the full suite.
 
 ## Building the exe (64-bit)
-The `.venv` is a 64-bit Python 3.8; it ships without `pip`, so bootstrap it first:
 ```powershell
-.venv\Scripts\python.exe -m ensurepip
-.venv\Scripts\python.exe -m pip install pyinstaller
 cd src
-..\.venv\Scripts\python.exe -m PyInstaller py_elisa_reader.spec --noconfirm
+uv run pyinstaller py_elisa_reader.spec --noconfirm
 ```
 Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
 
