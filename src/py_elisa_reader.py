@@ -1,0 +1,14 @@
+"""Entry point for the frozen ``py_elisa_reader.exe``.
+
+Called by the Access front end as ``py_elisa_reader.exe <pdf path>``.
+"""
+import os
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from elisa_data_adapter.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())

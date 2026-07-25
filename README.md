@@ -1,0 +1,54 @@
+# elisa-data-adapter
+Program for reading in IDEXX and Biocheck Elisa pdfs and write them to MS Access DataBase via odbc
+
+This is the public development repo. It contains source and tests only — no customer
+data, deployment staging, or historical build snapshots (those are kept in a private
+archive).
+
+## Layout
+- `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, ...)
+- `src/py_elisa_reader.py` — launcher entry point, frozen into the exe (kept under this
+  name/`.spec`/exe on purpose — the Access VBA front end hardcodes
+  `pdf_elisa_reader_v1\py_elisa_reader.exe`)
+- `src/py_elisa_reader.spec` — PyInstaller spec
+- `tests/` — pytest suite
+  - `tests/fixtures/` — currently empty; test PDFs are being reworked as
+    privacy-safe/synthetic fixtures (tracked separately). Tests that need a PDF skip
+    automatically when the fixture is absent, so `pytest` still runs clean.
+- `scripts/` — standalone dev tools (e.g. `inspect_access.py`, an Access-DB ODBC inspector)
+
+## Running without building the exe
+```powershell
+.venv\Scripts\python.exe src\py_elisa_reader.py --dry-run "<pdf path>"
+```
+`--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Or just run `pytest` for the full suite.
+
+## Building the exe (64-bit)
+The `.venv` is a 64-bit Python 3.8; it ships without `pip`, so bootstrap it first:
+```powershell
+.venv\Scripts\python.exe -m ensurepip
+.venv\Scripts\python.exe -m pip install pyinstaller
+cd src
+..\.venv\Scripts\python.exe -m PyInstaller py_elisa_reader.spec --noconfirm
+```
+Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
+
+Historical note: builds used to require a 32-bit Python (a separate `py32` conda env) because Access/pyodbc was 32-bit at the time — no longer the case.
+
+## Deployment (Access front end)
+1. Copy the built `py_elisa_reader.exe` + `_internal\` folder into the Access front end's
+   application directory (path is hardcoded in the VBA button, see below).
+2. Install the Microsoft Access Database Engine (`AccessDatabaseEngine.exe`) if not already present.
+3. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`):
+   ```vb
+   wsh.Run "cmd.exe /S /K C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe " & path, windowStyle, waitOnReturn
+   ```
+
+## Report entry conventions (for lab staff)
+- Fields are separated by `;`.
+- Belegnummer goes after `Lab.-Nr.`; Kennzeichnung is `Stall <space> Nr`.
+- For "large" PDFs, `Firma:` must hold the Belegnummer, e.g. `443/23`.
+- `Krankheit` must be filled in completely.
+- Required positions: Datum, Stallnummer, Probenanzahl, Krankheit.
+- Problems: send the PDF + a screenshot of the error to the maintainer.
+
