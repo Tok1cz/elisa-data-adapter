@@ -37,6 +37,17 @@ uv run pyinstaller py_elisa_reader.spec --noconfirm
 ```
 Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
 
+## Creating a release
+1. Update `version` in `pyproject.toml`, commit the change, and push the commit.
+2. Create and push a matching tag. For example, version `0.1.1` requires tag `v0.1.1`:
+  ```powershell
+  git tag v0.1.1
+  git push origin v0.1.1
+  ```
+
+Pushing the tag runs the GitHub Actions release workflow. It runs the tests, builds the
+Windows executable, and attaches `py_elisa_reader-v0.1.1-win64.zip` to the GitHub Release.
+
 Historical note: builds used to require a 32-bit Python (a separate `py32` conda env) because Access/pyodbc was 32-bit at the time — no longer the case.
 
 ## Deployment (Access front end)
