@@ -1,3 +1,4 @@
+import re
 from typing import List, Sequence
 
 from ..blocks import Block
@@ -35,6 +36,14 @@ TITER_GROUPS_BLOCK_KRANKHEIT = 12
 TITER_GROUPS_BLOCK_COMMENT = 16
 
 PLATE_HEADER_WELLS = ("A1", "A2", "A3", "A4")
+
+# Some labs now print an extra reference control pair directly after the
+# neg./pos. plate controls (usually wells A5/A6). It is only present on some
+# reports, so we only filter it out when its marker actually shows up.
+REFERENCE_CONTROL_MARKER = "AI-2025"
+_REFERENCE_CONTROL_PATTERN = re.compile(
+    r"(?:Pos|Neg|Sus)\n{}\n\S+\n[^\n]*\n".format(re.escape(REFERENCE_CONTROL_MARKER))
+)
 
 
 def parse_small_font(blocks: Sequence[Block]) -> LabResult:
@@ -135,11 +144,19 @@ def _counted_results(snippets: Sequence[str]) -> dict:
 
 
 def _sample_result_snippets(blocks: Sequence[Block]) -> List[str]:
-    """Block texts that describe a single sample result, plate headers excluded."""
+    """Block texts describing a single sample result.
+
+    Plate controls (A1-A4) and, when present, the AI-2025 reference control
+    that some labs now print right after them are excluded.
+    """
     snippets = []
     for block in blocks:
         lines = block.text.split("\n")
-        if len(lines) > 1 and lines[1] not in PLATE_HEADER_WELLS:
+        if (
+            len(lines) > 1
+            and lines[1] not in PLATE_HEADER_WELLS
+            and lines[1] != REFERENCE_CONTROL_MARKER
+        ):
             snippets.append(block.text)
     return snippets
 
@@ -156,7 +173,8 @@ def _big_font_result_snippets(blocks: Sequence[Block], texts: dict) -> List[str]
 
 def _big_font_result_lines(raw: str) -> List[str]:
     results = section(raw, "Ergebnis", "results")
-    return section(results, "A4", "results").split("\n")
+    after_plate_header = section(results, "A4", "results")
+    return _REFERENCE_CONTROL_PATTERN.sub("", after_plate_header).split("\n")
 
 
 def _small_font_beleg_komplett(comment: str) -> str:

@@ -21,6 +21,18 @@
             ],
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Debug Elisa reader: Choose PDF (Dry Run)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/py_elisa_reader.py",
+            "args": [
+                "--dry-run",
+                "${input:elisaPdfPath}"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
         }
     ],
     "inputs": [
