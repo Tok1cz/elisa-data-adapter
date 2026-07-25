@@ -1,5 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import os
+
+ICON_PATH = os.path.join(SPECPATH, '..', 'doc.ico')
 
 a = Analysis(
     ['py_elisa_reader.py'],
@@ -32,6 +35,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=ICON_PATH,
 )
 coll = COLLECT(
     exe,
