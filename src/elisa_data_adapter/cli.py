@@ -23,10 +23,12 @@ def report_line(outcome: ReportOutcome) -> str:
         return "Entry already exists, Skipping ..."
     if outcome.outcome is Outcome.FAILED:
         return str(outcome.error)
-    return "New entry for {} - LabPos {} created: {}".format(
+    return "New entry for {} - LabPos {} created: {} | row {} = {}".format(
         outcome.result.beleg_komplett,
         outcome.position_lab,
         _describe(outcome.result),
+        outcome.result.insert_layout.columns,
+        outcome.result.row(outcome.position_lab),
     )
 
 

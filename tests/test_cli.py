@@ -64,7 +64,12 @@ def test_inserted_report_is_announced():
 
     assert report_line(outcome) == (
         "New entry for 25-2022 - LabPos 1 created: "
-        "IBV-BioChek Stall:1-2 24/03/2025 (30 samples)"
+        "IBV-BioChek Stall:1-2 24/03/2025 (30 samples) | "
+        "row ('BelegKomplett', 'PositionLab', 'ErgebnissDatum', 'Labornummer', "
+        "'Material', 'Kennzeichnung', 'Methode', 'Krankheit', 'Probenanzahl', "
+        "'AnzahlPos', 'AnzahlNeg', 'na', 'Titer', 'cv') = "
+        "('25-2022', 1, '24/03/2025', '9929', 'Serum', 'Stall:1-2', 'ELISA', "
+        "'IBV-BioChek', 30, 30, 0, 0, 9334, 35)"
     )
 
 
