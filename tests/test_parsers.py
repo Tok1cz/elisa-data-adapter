@@ -58,6 +58,12 @@ SMALL_FONT_BLOCKS = {
     36: "57-0\nPos\n3\nE9\n0,891\n",
 }
 
+SMALL_FONT_WITH_REFERENCE_CONTROL_BLOCKS = {
+    **SMALL_FONT_BLOCKS,
+    37: "Pos\nAI-2025\nA5\n0,203\n",
+    38: "Pos\nAI-2025\nA6\n0,216\n",
+}
+
 BIG_FONT_BLOCKS = {
     3: "Anzahl\n30\nGMittel\n0,054\nDatum\n10.01.2023\n",
     5: (
@@ -185,6 +191,38 @@ def test_small_font_report_counts_samples_without_plate_controls():
 
 def test_big_font_report_is_parsed():
     result = parse(ReportKind.IDEXX_BIG_FONT, blocks(BIG_FONT_BLOCKS))
+
+    assert result.values() == (
+        "51/23",
+        "10/01/2023",
+        "Serum",
+        "Stall 1-7",
+        "ELISA",
+        "AI-IDEXX",
+        30,
+        0,
+        2,
+        0,
+    )
+
+
+def test_small_font_report_ignores_ai_2025_reference_control():
+    with_control = parse(
+        ReportKind.IDEXX_SMALL_FONT, blocks(SMALL_FONT_WITH_REFERENCE_CONTROL_BLOCKS)
+    )
+    without_control = parse(ReportKind.IDEXX_SMALL_FONT, blocks(SMALL_FONT_BLOCKS))
+
+    assert with_control.values() == without_control.values()
+
+
+def test_big_font_report_ignores_ai_2025_reference_control():
+    with_control = dict(BIG_FONT_BLOCKS)
+    with_control[6] = with_control[6].replace(
+        "Pos\nA4\n0,190\n",
+        "Pos\nA4\n0,190\nPos\nAI-2025\nA5\n0,203\nPos\nAI-2025\nA6\n0,216\n",
+    )
+
+    result = parse(ReportKind.IDEXX_BIG_FONT, blocks(with_control))
 
     assert result.values() == (
         "51/23",
