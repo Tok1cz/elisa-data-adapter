@@ -4,7 +4,7 @@ from typing import Iterator, List, Optional, Sequence, Set
 
 from . import parsers
 from .blocks import Block, Page, load_pages
-from .deduplication import decide
+from .deduplication import decide, next_position_lab
 from .detection import detect_kind, is_multi_flock
 from .errors import ElisaReaderError
 from .models import LabResult, ReportKind
@@ -81,9 +81,14 @@ def _process(
     except ElisaReaderError as error:
         return ReportOutcome(Outcome.FAILED, error=error)
 
-    decision = decide(result, repository.rows_for(result))
+    rows = repository.rows_for(result)
+    decision = decide(result, rows)
     if decision.is_duplicate:
-        return ReportOutcome(Outcome.DUPLICATE, result=result)
+        return ReportOutcome(
+            Outcome.DUPLICATE,
+            result=result,
+            position_lab=next_position_lab(result.query_layout, rows),
+        )
 
     repository.add(result, decision.position_lab)
     return ReportOutcome(

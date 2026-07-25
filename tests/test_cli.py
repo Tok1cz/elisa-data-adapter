@@ -74,9 +74,16 @@ def test_inserted_report_is_announced():
 
 
 def test_duplicate_report_is_announced():
-    outcome = ReportOutcome(Outcome.DUPLICATE, result=RESULT)
+    outcome = ReportOutcome(Outcome.DUPLICATE, result=RESULT, position_lab=1)
 
-    assert report_line(outcome) == "Entry already exists, Skipping ..."
+    assert report_line(outcome) == (
+        "Entry already exists, Skipping: "
+        "row ('BelegKomplett', 'PositionLab', 'ErgebnissDatum', 'Labornummer', "
+        "'Material', 'Kennzeichnung', 'Methode', 'Krankheit', 'Probenanzahl', "
+        "'AnzahlPos', 'AnzahlNeg', 'na', 'Titer', 'cv') = "
+        "('25-2022', 1, '24/03/2025', '9929', 'Serum', 'Stall:1-2', 'ELISA', "
+        "'IBV-BioChek', 30, 30, 0, 0, 9334, 35)"
+    )
 
 
 def test_failed_report_shows_the_parse_error():

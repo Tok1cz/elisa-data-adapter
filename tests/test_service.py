@@ -167,6 +167,7 @@ def test_known_results_are_reported_as_duplicates(repository):
 
     assert [outcome.outcome for outcome in first] == [Outcome.INSERTED]
     assert [outcome.outcome for outcome in second] == [Outcome.DUPLICATE]
+    assert [outcome.position_lab for outcome in second] == [2]
     assert len(repository.inserted) == 1
 
 

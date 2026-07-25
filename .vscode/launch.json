@@ -10,6 +10,25 @@
             "request": "launch",
             "program": "${file}",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Debug Elisa reader: Choose PDF",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/py_elisa_reader.py",
+            "args": [
+                "${input:elisaPdfPath}"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "elisaPdfPath",
+            "type": "promptString",
+            "description": "PDF path to process",
+            "default": "C:\\Users\\konst\\Downloads\\py_elisa_reader-v0.1.0-win64\\py_elisa_reader\\Altenmarhorst 18.LW.pdf"
         }
     ]
 }

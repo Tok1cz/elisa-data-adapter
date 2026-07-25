@@ -20,7 +20,10 @@ USAGE = "usage: py_elisa_reader [--dry-run] <pdf path>"
 def report_line(outcome: ReportOutcome) -> str:
     """The console line describing what happened to one report."""
     if outcome.outcome is Outcome.DUPLICATE:
-        return "Entry already exists, Skipping ..."
+        return "Entry already exists, Skipping: row {} = {}".format(
+            outcome.result.insert_layout.columns,
+            outcome.result.row(outcome.position_lab),
+        )
     if outcome.outcome is Outcome.FAILED:
         return str(outcome.error)
     return "New entry for {} - LabPos {} created: {} | row {} = {}".format(
