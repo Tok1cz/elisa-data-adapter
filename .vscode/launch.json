@@ -15,7 +15,7 @@
             "name": "Debug Elisa reader: Choose PDF",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/src/py_elisa_reader.py",
+            "program": "${workspaceFolder}/src/launcher.py",
             "args": [
                 "${input:elisaPdfPath}"
             ],
@@ -26,7 +26,7 @@
             "name": "Debug Elisa reader: Choose PDF (Dry Run)",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/src/py_elisa_reader.py",
+            "program": "${workspaceFolder}/src/launcher.py",
             "args": [
                 "--dry-run",
                 "${input:elisaPdfPath}"

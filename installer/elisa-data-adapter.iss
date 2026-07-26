@@ -3,7 +3,7 @@
 ; Packages the PyInstaller onedir build (elisa-data-adapter.exe + _internal\) into a single
 ; setup.exe. Build the exe first, then compile this script:
 ;
-;   cd src && uv run pyinstaller py_elisa_reader.spec --noconfirm
+;   cd src && uv run pyinstaller elisa-data-adapter.spec --noconfirm
 ;   & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DMyAppVersion=0.3.0 installer\elisa-data-adapter.iss
 ;
 ; The release workflow does both automatically and attaches the result to the GitHub Release.

@@ -20,7 +20,7 @@ from elisa_data_adapter.errors import ParseError
 from elisa_data_adapter.models import LabResult, ReportKind
 from elisa_data_adapter.service import Outcome, ReportOutcome
 
-ENTRY_POINT = os.path.join(ROOT, "src", "py_elisa_reader.py")
+ENTRY_POINT = os.path.join(ROOT, "src", "launcher.py")
 
 RESULT = LabResult(
     kind=ReportKind.BIOCHEK,
