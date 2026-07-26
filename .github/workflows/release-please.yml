@@ -1,0 +1,40 @@
+name: Release Please
+
+# On every push to main, release-please keeps a "Release PR" open that bumps the version in
+# pyproject.toml and updates CHANGELOG.md from Conventional Commit messages. Merging that PR
+# creates the vX.Y.Z tag + GitHub Release, which then triggers the build job below.
+#
+# Note: release-please creates the tag with the default GITHUB_TOKEN, so it does NOT trigger the
+# tag-driven release.yml (Actions don't re-trigger on token-created tags). That's why the build
+# runs here as a dependent job instead — no PAT required.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      generate_notes: false

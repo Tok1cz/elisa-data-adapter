@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Loosely enforces Conventional Commit style on the commit subject line, so that
+# release-please (see .github/workflows/release-please.yml) can derive versions and the
+# changelog from history.
+#
+# Enabled via: git config core.hooksPath .githooks
+# (run once per clone; see README.md "Creating a release")
+#
+# Intentionally lenient: it only checks the *subject* line's prefix. Scope, wording,
+# capitalisation, length and trailing punctuation are all up to you.
+#
+#   feat: add Biocheck parser            feat(parser): handle empty tables
+#   fix: correct ODBC connection string  feat!: drop Python 3.7 support
+#   chore: bump deps                     docs: clarify install steps
+#
+# Recognised types: feat fix docs style refactor perf test build ci chore revert
+# (feat -> minor release, fix -> patch, `!` or a BREAKING CHANGE footer -> major.)
+
+# First non-blank, non-comment line is the subject.
+subject=$(grep -vE '^\s*#' "$1" | grep -vE '^\s*$' | head -n1)
+
+# Nothing to check (e.g. empty message -> git aborts on its own).
+[ -z "$subject" ] && exit 0
+
+# Skip machine-generated messages we don't author by hand.
+case "$subject" in
+    "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*)
+        exit 0
+        ;;
+esac
+
+type_re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: .+'
+
+if [[ "$subject" =~ $type_re ]]; then
+    exit 0
+fi
+
+echo "error: commit message does not follow Conventional Commits." >&2
+echo "       subject: $subject" >&2
+echo >&2
+echo "       Start the subject with a type and a colon, e.g.:" >&2
+echo "         feat: add Biocheck parser" >&2
+echo "         fix(odbc): correct connection string" >&2
+echo "         chore: bump dependencies" >&2
+echo >&2
+echo "       Types: feat fix docs style refactor perf test build ci chore revert" >&2
+echo "       (feat -> minor, fix -> patch, '!' after the type -> major release.)" >&2
+exit 1

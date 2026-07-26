@@ -1,5 +1,9 @@
 name: Release
 
+# Manual fallback: cut a release by pushing a vX.Y.Z tag by hand. The normal path is
+# release-please.yml (merge the Release PR). A human-pushed tag DOES trigger this workflow, so
+# both routes end up in the same reusable build (build-release.yml).
+
 on:
   push:
     tags:
@@ -10,78 +14,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Verify tag is on main
-        shell: bash
-        run: |
-          git fetch origin main
-          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
-            echo "Tag ${GITHUB_REF_NAME} does not point to a commit on main. Aborting release." >&2
-            exit 1
-          fi
-
-      - name: Verify tag matches project version
-        shell: bash
-        run: |
-          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' pyproject.toml)
-          expected_tag="v${version}"
-          if [[ "${GITHUB_REF_NAME}" != "${expected_tag}" ]]; then
-            echo "Release tag must be ${expected_tag}, but received ${GITHUB_REF_NAME}." >&2
-            exit 1
-          fi
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version-file: ".python-version"
-
-      - name: Install dependencies
-        run: uv sync --locked
-
-      - name: Run tests
-        run: uv run pytest
-
-      - name: Build exe with PyInstaller
-        working-directory: src
-        run: uv run pyinstaller py_elisa_reader.spec --noconfirm
-
-      - name: Build installer with Inno Setup
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            choco install innosetup -y --no-progress
-          }
-          if (-not (Test-Path $iscc)) {
-            throw "ISCC.exe not found at $iscc"
-          }
-          $version = "${{ github.ref_name }}".TrimStart('v')
-          & $iscc "/DMyAppVersion=$version" "/O${{ github.workspace }}" installer\elisa-data-adapter.iss
-          if ($LASTEXITCODE -ne 0) {
-            throw "ISCC failed with exit code $LASTEXITCODE"
-          }
-
-      # Kept alongside the installer for troubleshooting: lets you inspect or hand-place a build
-      # without running setup.
-      - name: Zip build output
-        working-directory: src/dist
-        run: Compress-Archive -Path py_elisa_reader -DestinationPath ${{ github.workspace }}/py_elisa_reader-${{ github.ref_name }}-win64.zip
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            elisa-data-adapter-setup-${{ github.ref_name }}.exe
-            py_elisa_reader-${{ github.ref_name }}-win64.zip
-          generate_release_notes: true
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-release.yml
+    with:
+      tag: ${{ github.ref_name }}

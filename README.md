@@ -78,28 +78,44 @@ Notes on the script:
 - Setup warns if the 64-bit Access ODBC driver is missing, but lets you continue.
 
 ## Creating a release
-Tags must follow `vMAJOR.MINOR.PATCH` (optionally `-prerelease`, e.g. `v1.2.3-rc.1`) and
-match the `version` in `pyproject.toml`. This is enforced in two places:
-- Locally, by the `pre-push` hook in `.githooks/` (once enabled, see below) — rejects a
-  `git push` of a malformed tag before it leaves your machine.
-- In CI: `tag-check.yml` fails any pushed tag that doesn't match the format, and
-  `release.yml` additionally rejects tags that don't match `pyproject.toml`'s `version`
-  or that don't point to a commit on `main`.
+Releases are automated with [release-please](https://github.com/googleapis/release-please), driven
+by [Conventional Commit](https://www.conventionalcommits.org/) messages. You never bump the version
+or write a tag by hand for a normal release.
 
-Enable the local hook once per clone:
-```powershell
-git config core.hooksPath .githooks
-```
+**The normal flow:**
+1. Land your changes on `main` using Conventional Commit messages:
+   - `fix: ...` → patch bump (`0.3.0` → `0.3.1`)
+   - `feat: ...` → minor bump (`0.3.0` → `0.4.0`)
+   - `feat!: ...` or a `BREAKING CHANGE:` footer → major bump (`0.3.0` → `1.0.0`)
+   - `chore:`, `docs:`, `ci:`, `test:`, `refactor:` → no release on their own
+2. `release-please.yml` opens (and keeps updating) a **Release PR** that bumps `version` in
+   `pyproject.toml` and updates `CHANGELOG.md` from those commits. Nothing is released yet.
+3. When you're ready, **merge the Release PR**. release-please then creates the `vX.Y.Z` tag and
+   GitHub Release, and the build job packages the installer and attaches the assets (below).
 
-To cut a release:
-1. Update `version` in `pyproject.toml`, commit the change, and push the commit.
-2. Create and push a matching tag. For example, version `0.1.1` requires tag `v0.1.1`:
+The `commit-msg` hook in `.githooks/` loosely validates the message format locally (recognised
+types: `feat fix docs style refactor perf test build ci chore revert`, with an optional `(scope)`
+and `!` for breaking changes). It only checks the subject prefix — wording, length and
+capitalisation of the description are up to you. Enable it once per clone (same command as below):
+`git config core.hooksPath .githooks`.
+
+The version number is computed from commits, so it always matches the tag — the guardrails against
+mismatched tags still apply to the manual fallback below.
+
+**Manual fallback (rarely needed):** you can still cut a release by hand — update `version` in
+`pyproject.toml`, commit, then push a matching tag (e.g. `git tag v0.4.0 && git push origin v0.4.0`).
+A hand-pushed tag triggers `release.yml`, which runs the same build. Tags must follow
+`vMAJOR.MINOR.PATCH` (optionally `-prerelease`, e.g. `v1.2.3-rc.1`) and match `pyproject.toml`'s
+`version`. This is enforced in two places:
+- Locally, by the `pre-push` hook in `.githooks/` (once enabled) — rejects a `git push` of a
+  malformed tag before it leaves your machine. Enable once per clone:
   ```powershell
-  git tag v0.1.1
-  git push origin v0.1.1
+  git config core.hooksPath .githooks
   ```
+- In CI: `tag-check.yml` fails any pushed tag that doesn't match the format, and the build rejects
+  tags that don't match `pyproject.toml`'s `version` or don't point to a commit on `main`.
 
-Pushing the tag triggers the GitHub Actions release workflow, which runs the tests, builds the
+Either route runs the same reusable build (`build-release.yml`): it runs the tests, builds the
 Windows executable, packages it with Inno Setup, and attaches two assets to the GitHub Release:
 - `elisa-data-adapter-setup-v0.1.1.exe` — the installer, and what you hand to the lab.
 - `py_elisa_reader-v0.1.1-win64.zip` — the raw build output, for troubleshooting or hand-placing
