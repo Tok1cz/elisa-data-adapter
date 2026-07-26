@@ -1,6 +1,6 @@
-"""Entry point for the frozen ``py_elisa_reader.exe``.
+"""Entry point for the frozen ``elisa-data-adapter.exe``.
 
-Called by the Access front end as ``py_elisa_reader.exe <pdf path>``.
+Called by the Access front end as ``elisa-data-adapter.exe <pdf path>``.
 """
 import os
 import sys

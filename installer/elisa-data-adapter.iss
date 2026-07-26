@@ -1,6 +1,6 @@
 ; Inno Setup script for the ELISA data adapter.
 ;
-; Packages the PyInstaller onedir build (py_elisa_reader.exe + _internal\) into a single
+; Packages the PyInstaller onedir build (elisa-data-adapter.exe + _internal\) into a single
 ; setup.exe. Build the exe first, then compile this script:
 ;
 ;   cd src && uv run pyinstaller py_elisa_reader.spec --noconfirm
@@ -13,7 +13,7 @@
 #endif
 
 #define MyAppName "ELISA Data Adapter"
-#define MyAppExeName "py_elisa_reader.exe"
+#define MyAppExeName "elisa-data-adapter.exe"
 
 [Setup]
 ; AppId must stay fixed forever - it is how Windows recognises an upgrade of an existing
@@ -24,14 +24,20 @@ AppVersion={#MyAppVersion}
 AppPublisher=Konstantin Todte
 AppSupportURL=https://github.com/Tok1cz/elisa-data-adapter/issues
 
-; The Access VBA front end hardcodes C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe, so the
-; install location is not negotiable: hide the directory page and ignore any previous location.
-DefaultDirName=C:\Synch\pdf_elisa_reader_v1
+; The Access VBA front end hardcodes the exe path, so the install location is fixed: hide the
+; directory page and ignore any previous location (so old installs relocate here on upgrade).
+; {commonpf64} is the real 64-bit Program Files (C:\Program Files) - the app and its Access
+; ODBC driver are 64-bit.
+DefaultDirName={commonpf64}\ELISA Data Adapter
 DisableDirPage=yes
 UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 
-; C:\Synch inherits its ACL from the drive root, where standard users only get read access.
+; 64-bit Windows only - {commonpf64} and the 64-bit Access ODBC driver both require it.
+ArchitecturesAllowed=x64compatible
+
+; Program Files is writable only by administrators, so installing needs elevation. The
+; installed exe still runs as the normal user afterwards.
 PrivilegesRequired=admin
 
 OutputDir=.
@@ -50,9 +56,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 ; modules). Overwriting in place would leave orphans behind, so wipe it first. Safe to delete
 ; wholesale: nothing but the build output ever lives in there.
 Type: filesandordirs; Name: "{app}\_internal"
+; Migration: pre-1.0 installs lived at C:\Synch\pdf_elisa_reader_v1. On upgrade to the new
+; Program Files location, remove that stale directory. Only build output ever lived there; the
+; Access database (C:\synch\Server DB.accdb) is elsewhere and untouched.
+Type: filesandordirs; Name: "C:\Synch\pdf_elisa_reader_v1"
 
 [Files]
-Source: "..\src\dist\py_elisa_reader\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\src\dist\elisa-data-adapter\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"

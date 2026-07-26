@@ -68,7 +68,7 @@ jobs:
 
       - name: Build exe with PyInstaller
         working-directory: src
-        run: uv run pyinstaller py_elisa_reader.spec --noconfirm
+        run: uv run pyinstaller elisa-data-adapter.spec --noconfirm
 
       - name: Build installer with Inno Setup
         shell: pwsh
@@ -97,7 +97,7 @@ jobs:
       # without running setup.
       - name: Zip build output
         working-directory: src/dist
-        run: Compress-Archive -Path py_elisa_reader -DestinationPath ${{ github.workspace }}/py_elisa_reader-${{ inputs.tag }}-win64.zip
+        run: Compress-Archive -Path elisa-data-adapter -DestinationPath ${{ github.workspace }}/elisa-data-adapter-${{ inputs.tag }}-win64.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -107,4 +107,4 @@ jobs:
           files: |
             elisa-data-adapter-setup-${{ inputs.tag }}.exe
             elisa-data-adapter-online-setup.exe
-            py_elisa_reader-${{ inputs.tag }}-win64.zip
+            elisa-data-adapter-${{ inputs.tag }}-win64.zip
