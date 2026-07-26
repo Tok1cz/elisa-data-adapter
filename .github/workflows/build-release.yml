@@ -84,6 +84,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "ISCC failed with exit code $LASTEXITCODE"
           }
+          # The online installer embeds no version - it resolves the release at runtime from
+          # GitHub - so it needs no /DMyAppVersion. Attached to every release so releases/latest
+          # always carries a current copy.
+          & $iscc "/O${{ github.workspace }}" installer\elisa-data-adapter-online-setup.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC failed for the online installer with exit code $LASTEXITCODE"
+          }
 
       # Kept alongside the installer for troubleshooting: lets you inspect or hand-place a build
       # without running setup.
@@ -98,4 +105,5 @@ jobs:
           generate_release_notes: ${{ inputs.generate_notes }}
           files: |
             elisa-data-adapter-setup-${{ inputs.tag }}.exe
+            elisa-data-adapter-online-setup.exe
             py_elisa_reader-${{ inputs.tag }}-win64.zip
