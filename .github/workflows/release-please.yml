@@ -11,6 +11,11 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # Manual "Run workflow" button in the Actions tab. Runs release-please on demand — useful for
+  # re-running after a config change. Note: this does NOT bypass Conventional Commit rules; a
+  # release is only created if releasable commits (feat/fix) exist since the last tag. To force a
+  # release for chore-only changes, push a commit with a `Release-As: X.Y.Z` footer.
+  workflow_dispatch:
 
 permissions:
   contents: write
