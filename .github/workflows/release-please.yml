@@ -27,12 +27,54 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      pr: ${{ steps.release.outputs.pr }}
     steps:
       - uses: googleapis/release-please-action@v4
         id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # release-please bumps the version in pyproject.toml but has no native uv support, so it leaves
+  # uv.lock's own `version = "..."` stale — which makes `uv sync --locked` fail in CI. This job
+  # regenerates uv.lock on the Release PR branch so the lockfile matches the bumped version.
+  # Note: the push below uses GITHUB_TOKEN, which does NOT re-trigger `on: pull_request` CI, so
+  # re-run the PR's checks manually (or swap in a PAT) after this lands.
+  update-lock:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.pr != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Release PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.32"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Regenerate uv.lock
+        run: uv lock
+
+      - name: Commit updated lockfile
+        run: |
+          if git diff --quiet -- uv.lock; then
+            echo "uv.lock already in sync — nothing to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: sync uv.lock to release version" -- uv.lock
+            git push
+          fi
 
   build:
     needs: release-please
