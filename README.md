@@ -25,9 +25,10 @@ A page that matches none of these raises `UnknownReportKind`.
   `pdf_elisa_reader_v1\py_elisa_reader.exe`)
 - `src/py_elisa_reader.spec` — PyInstaller spec
 - `tests/` — pytest suite
-  - `tests/fixtures/` — currently empty; test PDFs are being reworked as
-    privacy-safe/synthetic fixtures (tracked separately). Tests that need a PDF skip
-    automatically when the fixture is absent, so `pytest` still runs clean.
+  - `tests/fixtures/` — synthetic, privacy-safe sample PDFs (all data is fake, e.g.
+    `Musterlabor`/`SAMPLE`). Any real-customer PDF corpus lives under
+    `tests/fixtures/private/`, which is git-ignored and never committed. Tests that need a
+    PDF skip automatically when the fixture is absent, so `pytest` still runs clean.
 - `installer/elisa-data-adapter.iss` — Inno Setup script that packages the build into a
   `setup.exe` (see below)
 - `scripts/` — standalone dev tools (e.g. `inspect_access.py`, an Access-DB ODBC inspector)
@@ -155,6 +156,6 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
 - Required positions: Datum, Stallnummer, Probenanzahl, Krankheit.
 - Problems: send the PDF plus a screenshot of the error to the maintainer.
 
-## Contributing
-Open a pull request with your change and ping the maintainer for review before merging.
+## License
+Released under the [MIT License](LICENSE). © 2026 Konstantin Todte.
 
