@@ -29,7 +29,10 @@ A page that matches none of these raises `UnknownReportKind`.
     privacy-safe/synthetic fixtures (tracked separately). Tests that need a PDF skip
     automatically when the fixture is absent, so `pytest` still runs clean.
 - `installer/elisa-data-adapter.iss` — Inno Setup script that packages the build into a
-  `setup.exe` (see below)
+  self-contained offline `setup.exe` (see below)
+- `installer/elisa-data-adapter-online-setup.iss` — Inno Setup script for the *online*
+  installer/updater: a payload-free exe that checks GitHub for releases, lets you pick a
+  version (defaults to latest), and downloads + runs the offline installer above
 - `scripts/` — standalone dev tools (e.g. `inspect_access.py`, an Access-DB ODBC inspector)
 
 ## Setup
@@ -66,7 +69,25 @@ build must already exist in `src\dist\`:
 Output: `installer\elisa-data-adapter-setup-v0.3.0.exe`. Omitting `/DMyAppVersion` produces a
 `0.0.0-dev` build, which is fine for testing the installer itself.
 
-Notes on the script:
+### Online installer / updater
+`installer\elisa-data-adapter-online-setup.iss` builds a small, version-independent
+`elisa-data-adapter-online-setup.exe`. It embeds no payload; at runtime it queries the public
+GitHub Releases API, lets you pick a version (defaulting to the latest stable release), and
+downloads + runs the offline `setup.exe` for that version. It needs no `/DMyAppVersion`:
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\elisa-data-adapter-online-setup.iss
+```
+Requires Inno Setup **6.1+** (uses the built-in download support). The GitHub API call uses the
+`WinHttp` COM object, so no third-party plugins are needed. Handy switches (both optional, and
+combinable with `/VERYSILENT` for an unattended update):
+- `/VERSION=0.3.0` — install this exact version instead of the latest (for rollback).
+- `/FORCE=1` — reinstall even if the target version is already installed.
+
+The release workflow builds and attaches this exe to every GitHub Release, so
+[`releases/latest`](https://github.com/Tok1cz/elisa-data-adapter/releases/latest) always carries a
+current copy.
+
+Notes on the offline script:
 - `AppId` is a fixed GUID. It is how Windows tells an upgrade apart from a second parallel
   install — never regenerate it.
 - The install directory is hardcoded to `C:\Synch\pdf_elisa_reader_v1` and the directory page is
@@ -116,8 +137,11 @@ A hand-pushed tag triggers `release.yml`, which runs the same build. Tags must f
   tags that don't match `pyproject.toml`'s `version` or don't point to a commit on `main`.
 
 Either route runs the same reusable build (`build-release.yml`): it runs the tests, builds the
-Windows executable, packages it with Inno Setup, and attaches two assets to the GitHub Release:
-- `elisa-data-adapter-setup-v0.1.1.exe` — the installer, and what you hand to the lab.
+Windows executable, packages it with Inno Setup, and attaches three assets to the GitHub Release:
+- `elisa-data-adapter-online-setup.exe` — the online installer/updater, and what you hand to the
+  lab. Version-independent, so its name never changes.
+- `elisa-data-adapter-setup-v0.1.1.exe` — the self-contained offline installer for this specific
+  version (also the payload the online installer downloads).
 - `py_elisa_reader-v0.1.1-win64.zip` — the raw build output, for troubleshooting or hand-placing
   a build without running setup.
 
@@ -126,17 +150,25 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
 ## Deployment (Access front end)
 1. Install the 64-bit Microsoft Access Database Engine (`AccessDatabaseEngine_X64.exe`) if not
    already present. One-time, per machine.
-2. Download `elisa-data-adapter-setup-vX.Y.Z.exe` from the
+2. Download `elisa-data-adapter-online-setup.exe` from the
    [latest release](https://github.com/Tok1cz/elisa-data-adapter/releases/latest) and run it.
-   Confirm the UAC prompt; there is nothing to choose. It installs to
-   `C:\Synch\pdf_elisa_reader_v1` and replaces any previous version in place.
+   Confirm the UAC prompt. It checks GitHub, shows a version dropdown (the latest release is
+   preselected), and — after you click through — downloads and installs that version to
+   `C:\Synch\pdf_elisa_reader_v1`, replacing any previous version in place. If you are already on
+   the selected version it says so and does nothing.
 
    Being unsigned, the download will draw a SmartScreen "unknown publisher" warning —
    *More info → Run anyway*.
-3. Updating is the same step: run the newer installer. No need to uninstall first.
-4. Rolling back is also the same step: run an older release's installer.
+3. **Updating is the same step, and the same file:** keep `elisa-data-adapter-online-setup.exe`
+   and run it again whenever you want the latest — its name never changes between releases. No
+   need to uninstall first.
+4. **Rolling back** is also the same step: run it and pick an older version from the dropdown.
 5. The installed version is listed under Windows *Apps & features* as "ELISA Data Adapter",
-   which is also where it can be uninstalled.
+   which is also where it can be uninstalled. (The online installer itself is not listed — it
+   installs nothing of its own.)
+
+   *Offline fallback:* if a machine has no internet access, download the self-contained
+   `elisa-data-adapter-setup-vX.Y.Z.exe` for the exact version instead and run that directly.
 6. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`):
    ```vb
    wsh.Run "cmd.exe /S /K C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe " & path, windowStyle, waitOnReturn
