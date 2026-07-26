@@ -1,0 +1,101 @@
+name: Build release
+
+# Reusable workflow that builds the installer and attaches assets to a GitHub Release.
+# Called from:
+#   - release-please.yml, after a Release PR is merged (release-please owns the changelog)
+#   - release.yml, when a human pushes a vX.Y.Z tag by hand (manual fallback)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to build and attach assets to (e.g. v1.2.3)."
+        required: true
+        type: string
+      generate_notes:
+        description: "Auto-generate GitHub release notes. Leave off when release-please owns the changelog."
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on main
+        shell: bash
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "Commit ${GITHUB_SHA} for tag ${{ inputs.tag }} is not on main. Aborting release." >&2
+            exit 1
+          fi
+
+      - name: Verify tag matches project version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' pyproject.toml)
+          expected_tag="v${version}"
+          if [[ "${{ inputs.tag }}" != "${expected_tag}" ]]; then
+            echo "Release tag must be ${expected_tag}, but received ${{ inputs.tag }}." >&2
+            exit 1
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run tests
+        run: uv run pytest
+
+      - name: Build exe with PyInstaller
+        working-directory: src
+        run: uv run pyinstaller py_elisa_reader.spec --noconfirm
+
+      - name: Build installer with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "ISCC.exe not found at $iscc"
+          }
+          $version = "${{ inputs.tag }}".TrimStart('v')
+          & $iscc "/DMyAppVersion=$version" "/O${{ github.workspace }}" installer\elisa-data-adapter.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC failed with exit code $LASTEXITCODE"
+          }
+
+      # Kept alongside the installer for troubleshooting: lets you inspect or hand-place a build
+      # without running setup.
+      - name: Zip build output
+        working-directory: src/dist
+        run: Compress-Archive -Path py_elisa_reader -DestinationPath ${{ github.workspace }}/py_elisa_reader-${{ inputs.tag }}-win64.zip
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          generate_release_notes: ${{ inputs.generate_notes }}
+          files: |
+            elisa-data-adapter-setup-${{ inputs.tag }}.exe
+            py_elisa_reader-${{ inputs.tag }}-win64.zip

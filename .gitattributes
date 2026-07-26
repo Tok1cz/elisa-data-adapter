@@ -1,0 +1,3 @@
+# Git hooks are shell scripts executed by bash; CRLF in the shebang breaks them on
+# macOS/Linux ("bad interpreter"). Force LF regardless of core.autocrlf.
+.githooks/** text eol=lf
