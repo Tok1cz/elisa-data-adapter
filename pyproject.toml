@@ -4,10 +4,19 @@ version = "0.3.0"
 description = "Reads IDEXX and Biocheck Elisa PDFs and writes them to an MS Access database via ODBC"
 readme = "README.md"
 requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [
+    { name = "Konstantin Todte", email = "konstantin.todte@gmail.com" },
+]
 dependencies = [
     "pymupdf==1.22.5",
     "pyodbc==5.1.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Tok1cz/elisa-data-adapter"
+Repository = "https://github.com/Tok1cz/elisa-data-adapter"
+Issues = "https://github.com/Tok1cz/elisa-data-adapter/issues"
 
 [dependency-groups]
 dev = [

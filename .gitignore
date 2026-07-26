@@ -172,3 +172,4 @@ src/dist/
 # Real-customer PDF corpus / regression baseline - never committed here.
 tests/fixtures/private/
 temp/
+.vscode/settings.json
