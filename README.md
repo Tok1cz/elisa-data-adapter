@@ -20,8 +20,8 @@ A page that matches none of these raises `UnknownReportKind`.
 
 ## Layout
 - `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, ...)
-- `src/py_elisa_reader.py` — launcher entry point, frozen into `elisa-data-adapter.exe`
-- `src/py_elisa_reader.spec` — PyInstaller spec; its `name=` sets the exe and onedir name
+- `src/launcher.py` — launcher entry point, frozen into `elisa-data-adapter.exe`
+- `src/elisa-data-adapter.spec` — PyInstaller spec; its `name=` sets the exe and onedir name
   (`elisa-data-adapter`)
 - `tests/` — pytest suite
   - `tests/fixtures/` — synthetic, privacy-safe sample PDFs (all data is fake, e.g.
@@ -44,7 +44,7 @@ This creates/updates `.venv` with the runtime deps (`pymupdf`, `pyodbc`) plus de
 
 ## Running without building the exe
 ```powershell
-uv run src\py_elisa_reader.py --dry-run "<pdf path>"
+uv run src\launcher.py --dry-run "<pdf path>"
 ```
 `--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Without it, the
 tool connects to the hardcoded Access DB path above. Or run `uv run pytest` for the full test suite.
@@ -55,7 +55,7 @@ stdout), `2` bad usage (no PDF path given).
 ## Building the exe (64-bit)
 ```powershell
 cd src
-uv run pyinstaller py_elisa_reader.spec --noconfirm
+uv run pyinstaller elisa-data-adapter.spec --noconfirm
 ```
 Output: `src\dist\elisa-data-adapter\elisa-data-adapter.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
 

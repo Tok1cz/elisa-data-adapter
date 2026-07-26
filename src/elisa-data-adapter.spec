@@ -5,7 +5,7 @@ import os
 ICON_PATH = os.path.join(SPECPATH, '..', 'doc.ico')
 
 a = Analysis(
-    ['py_elisa_reader.py'],
+    ['launcher.py'],
     pathex=[SPECPATH],
     binaries=[],
     datas=[],
