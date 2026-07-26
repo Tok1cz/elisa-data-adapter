@@ -4,14 +4,7 @@
     ".": {
       "release-type": "python",
       "package-name": "elisa-data-adapter",
-      "include-component-in-tag": false,
-      "extra-files": [
-        {
-          "type": "toml",
-          "path": "uv.lock",
-          "jsonpath": "$.package[?(@.name=='elisa-data-adapter')].version"
-        }
-      ]
+      "include-component-in-tag": false
     }
   }
 }
