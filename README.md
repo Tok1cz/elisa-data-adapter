@@ -20,10 +20,9 @@ A page that matches none of these raises `UnknownReportKind`.
 
 ## Layout
 - `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, ...)
-- `src/py_elisa_reader.py` — launcher entry point, frozen into the exe (kept under this
-  name/`.spec`/exe on purpose — the Access VBA front end hardcodes
-  `pdf_elisa_reader_v1\py_elisa_reader.exe`)
-- `src/py_elisa_reader.spec` — PyInstaller spec
+- `src/py_elisa_reader.py` — launcher entry point, frozen into `elisa-data-adapter.exe`
+- `src/py_elisa_reader.spec` — PyInstaller spec; its `name=` sets the exe and onedir name
+  (`elisa-data-adapter`)
 - `tests/` — pytest suite
   - `tests/fixtures/` — synthetic, privacy-safe sample PDFs (all data is fake, e.g.
     `Musterlabor`/`SAMPLE`). Any real-customer PDF corpus lives under
@@ -58,7 +57,7 @@ stdout), `2` bad usage (no PDF path given).
 cd src
 uv run pyinstaller py_elisa_reader.spec --noconfirm
 ```
-Output: `src\dist\py_elisa_reader\py_elisa_reader.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
+Output: `src\dist\elisa-data-adapter\elisa-data-adapter.exe` (+ `_internal\`). Verified as AMD64 (PE header `machine=0x8664`).
 
 ## Building the installer
 `installer\elisa-data-adapter.iss` wraps the build above into a single `setup.exe`. Needs
@@ -91,12 +90,16 @@ current copy.
 Notes on the offline script:
 - `AppId` is a fixed GUID. It is how Windows tells an upgrade apart from a second parallel
   install — never regenerate it.
-- The install directory is hardcoded to `C:\Synch\pdf_elisa_reader_v1` and the directory page is
-  hidden, because the Access VBA front end hardcodes that path.
-- `[InstallDelete]` wipes `_internal\` before copying, so files dropped between versions don't
+- The install directory is `C:\Program Files\ELISA Data Adapter` (`{commonpf64}`, the real 64-bit
+  Program Files) and the directory page is hidden, because the Access VBA front end hardcodes that
+  path. `UsePreviousAppDir=no` makes pre-1.0 installs (which lived at `C:\Synch\pdf_elisa_reader_v1`)
+  relocate here on upgrade, and an `[InstallDelete]` entry removes that stale old directory.
+- `[InstallDelete]` also wipes `_internal\` before copying, so files dropped between versions don't
   linger as orphans.
-- Setup requires admin (`C:\Synch` inherits the drive root's ACL, where standard users are
-  read-only). The installed exe still runs as the normal user afterwards.
+- Setup requires admin (Program Files is writable only by administrators). The installed exe still
+  runs as the normal user afterwards.
+- `ArchitecturesAllowed=x64compatible` restricts setup to 64-bit Windows (required by both
+  `{commonpf64}` and the 64-bit Access ODBC driver).
 - Setup warns if the 64-bit Access ODBC driver is missing, but lets you continue.
 
 ## Creating a release
@@ -143,7 +146,7 @@ Windows executable, packages it with Inno Setup, and attaches three assets to th
   lab. Version-independent, so its name never changes.
 - `elisa-data-adapter-setup-v0.1.1.exe` — the self-contained offline installer for this specific
   version (also the payload the online installer downloads).
-- `py_elisa_reader-v0.1.1-win64.zip` — the raw build output, for troubleshooting or hand-placing
+- `elisa-data-adapter-v0.1.1-win64.zip` — the raw build output, for troubleshooting or hand-placing
   a build without running setup.
 
 Historical note: builds used to require a 32-bit Python (a separate `py32` conda env) because Access/pyodbc was 32-bit at the time — no longer the case.
@@ -155,8 +158,8 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
    [latest release](https://github.com/Tok1cz/elisa-data-adapter/releases/latest) and run it.
    Confirm the UAC prompt. It checks GitHub, shows a version dropdown (the latest release is
    preselected), and — after you click through — downloads and installs that version to
-   `C:\Synch\pdf_elisa_reader_v1`, replacing any previous version in place. If you are already on
-   the selected version it says so and does nothing.
+   `C:\Program Files\ELISA Data Adapter`, replacing any previous version in place. If you are already
+   on the selected version it says so and does nothing.
 
    Being unsigned, the download will draw a SmartScreen "unknown publisher" warning —
    *More info → Run anyway*.
@@ -170,10 +173,22 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
 
    *Offline fallback:* if a machine has no internet access, download the self-contained
    `elisa-data-adapter-setup-vX.Y.Z.exe` for the exact version instead and run that directly.
-6. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`):
+6. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`).
+   Because the install path now contains a space, **both** the exe and the PDF path must be quoted.
+   Using `Chr(34)` for the quote characters keeps it readable:
    ```vb
-   wsh.Run "cmd.exe /S /K C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe " & path, windowStyle, waitOnReturn
+   Dim q As String: q = Chr(34)   ' a double-quote character
+   ' The extra outer pair (q & q ... & q & q) is stripped by cmd's /S rule, leaving: "exe" "pdf"
+   wsh.Run "cmd.exe /S /K " & q & q & _
+     "C:\Program Files\ELISA Data Adapter\elisa-data-adapter.exe" & q & " " & q & path & q & q, _
+     windowStyle, waitOnReturn
    ```
+
+   > **One-time migration (v1.0.0):** the install path and exe name changed
+   > (`C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe` →
+   > `C:\Program Files\ELISA Data Adapter\elisa-data-adapter.exe`). Update this VBA line on every
+   > client once. The installer relocates the app and deletes the old `C:\Synch\pdf_elisa_reader_v1`
+   > directory automatically; the database at `C:\synch\Server DB.accdb` is unaffected.
 
 ## Contributing
 - Changes go through a PR (no direct pushes to `main`).

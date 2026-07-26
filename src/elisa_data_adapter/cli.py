@@ -14,7 +14,7 @@ EXIT_OK = 0
 EXIT_USAGE = 2
 EXIT_ERROR = 1
 
-USAGE = "usage: py_elisa_reader [--dry-run] <pdf path>"
+USAGE = "usage: elisa-data-adapter [--dry-run] <pdf path>"
 
 
 def report_line(outcome: ReportOutcome) -> str:
