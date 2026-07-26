@@ -166,6 +166,9 @@ cython_debug/
 src/build/
 src/dist/
 
+# Inno Setup output (the built setup.exe)
+/installer/*.exe
+
 # Real-customer PDF corpus / regression baseline - never committed here.
 tests/fixtures/private/
 temp/

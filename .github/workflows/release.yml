@@ -56,6 +56,24 @@ jobs:
         working-directory: src
         run: uv run pyinstaller py_elisa_reader.spec --noconfirm
 
+      - name: Build installer with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "ISCC.exe not found at $iscc"
+          }
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          & $iscc "/DMyAppVersion=$version" "/O${{ github.workspace }}" installer\elisa-data-adapter.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC failed with exit code $LASTEXITCODE"
+          }
+
+      # Kept alongside the installer for troubleshooting: lets you inspect or hand-place a build
+      # without running setup.
       - name: Zip build output
         working-directory: src/dist
         run: Compress-Archive -Path py_elisa_reader -DestinationPath ${{ github.workspace }}/py_elisa_reader-${{ github.ref_name }}-win64.zip
@@ -63,5 +81,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: py_elisa_reader-${{ github.ref_name }}-win64.zip
+          files: |
+            elisa-data-adapter-setup-${{ github.ref_name }}.exe
+            py_elisa_reader-${{ github.ref_name }}-win64.zip
           generate_release_notes: true
