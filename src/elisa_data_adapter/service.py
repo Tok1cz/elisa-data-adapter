@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterator, List, Optional, Sequence, Set
+from typing import Callable, Iterator, List, Optional, Sequence, Set
 
 from . import parsers
 from .blocks import Block, Page, load_pages
@@ -34,43 +34,74 @@ class ReportOutcome:
         return self.outcome is Outcome.INSERTED
 
 
+# ``(done, total)`` — how many units of work have finished out of the total.
+ProgressCallback = Callable[[int, int], None]
+
+
+def _noop_progress(done: int, total: int) -> None:
+    """Default progress sink used when the caller does not want progress."""
+
+
 def read_document(
-    pdf_path: str, repository: ResultRepository
+    pdf_path: str,
+    repository: ResultRepository,
+    on_progress: Optional[ProgressCallback] = None,
 ) -> Iterator[ReportOutcome]:
-    """Parse every report in ``pdf_path`` and store the ones that are new."""
+    """Parse every report in ``pdf_path`` and store the ones that are new.
+
+    ``on_progress(done, total)`` is called once the total amount of work is
+    known and again after every unit of work; ``total`` may be ``0`` for an
+    empty document. It is optional so ``cli.run`` and the tests are unaffected.
+    """
+    progress = on_progress or _noop_progress
     pages = load_pages(pdf_path)
     if pages and is_multi_flock(pages[0]):
-        return _read_multi_flock(pages, repository)
-    return _read_pages(pages, repository)
+        return _read_multi_flock(pages, repository, progress)
+    return _read_pages(pages, repository, progress)
 
 
 def _read_multi_flock(
-    pages: Sequence[Page], repository: ResultRepository
+    pages: Sequence[Page],
+    repository: ResultRepository,
+    progress: ProgressCallback,
 ) -> Iterator[ReportOutcome]:
     try:
         flocks = parsers.split_flocks(_all_blocks(pages))
     except ElisaReaderError as error:
+        progress(1, 1)
         yield ReportOutcome(Outcome.FAILED, error=error)
         return
-    for flock in flocks:
-        yield _process(flock, ReportKind.BIOCHEK_MULTI_FLOCK, repository)
+    total = len(flocks)
+    progress(0, total)
+    for done, flock in enumerate(flocks, start=1):
+        outcome = _process(flock, ReportKind.BIOCHEK_MULTI_FLOCK, repository)
+        progress(done, total)
+        yield outcome
 
 
 def _read_pages(
-    pages: Sequence[Page], repository: ResultRepository
+    pages: Sequence[Page],
+    repository: ResultRepository,
+    progress: ProgressCallback,
 ) -> Iterator[ReportOutcome]:
+    total = len(pages)
+    progress(0, total)
     consumed = set()  # type: Set[int]
     for index, page in enumerate(pages):
         if index in consumed:
+            progress(index + 1, total)
             continue
         try:
             kind = detect_kind(page)
         except ElisaReaderError as error:
+            progress(index + 1, total)
             yield ReportOutcome(Outcome.FAILED, error=error)
             continue
         blocks, continuation_pages = stitch_report(pages, index, kind)
         consumed.update(continuation_pages)
-        yield _process(blocks, kind, repository)
+        outcome = _process(blocks, kind, repository)
+        progress(index + 1, total)
+        yield outcome
 
 
 def _process(

@@ -2,14 +2,24 @@
 
 import os
 
+from PyInstaller.utils.hooks import collect_data_files
+
 ICON_PATH = os.path.join(SPECPATH, '..', 'doc.ico')
+
+# Bundle our own resources plus CustomTkinter's themes/assets (loaded from disk
+# at runtime, so PyInstaller must ship them alongside the exe).
+datas = [
+    (os.path.join(SPECPATH, 'third_party_licenses'), 'third_party_licenses'),
+    (ICON_PATH, '.'),
+]
+datas += collect_data_files('customtkinter')
 
 a = Analysis(
     ['launcher.py'],
     pathex=[SPECPATH],
     binaries=[],
-    datas=[],
-    hiddenimports=['pyodbc'],
+    datas=datas,
+    hiddenimports=['pyodbc', 'customtkinter', 'darkdetect'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -29,7 +39,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
