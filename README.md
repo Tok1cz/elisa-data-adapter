@@ -208,5 +208,10 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
 - Problems: send the PDF plus a screenshot of the error to the maintainer.
 
 ## License
-Released under the [MIT License](LICENSE). © 2026 Konstantin Todte.
+Released under the [GNU Affero General Public License v3.0 or later](LICENSE).
+© 2026 Konstantin Todte.
+
+This project depends on [PyMuPDF](https://pymupdf.readthedocs.io/), which is
+licensed under AGPL-3.0. Because the distributed application is a combined work
+with PyMuPDF, the project as a whole is licensed under the AGPL-3.0.
 
