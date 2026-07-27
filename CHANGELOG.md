@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v1.0.0...v1.1.0) (2026-07-27)
+
+
+### Features
+
+* add ui ([9f4a23e](https://github.com/Tok1cz/elisa-data-adapter/commit/9f4a23e812a6b3299301a6560dc05360e4520c39))
+
 ## [1.0.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v0.4.0...v1.0.0) (2026-07-27)
 
 
