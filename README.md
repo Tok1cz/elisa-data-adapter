@@ -162,7 +162,11 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
    on the selected version it says so and does nothing.
 
    Being unsigned, the download will draw a SmartScreen "unknown publisher" warning —
-   *More info → Run anyway*.
+   *More info → Run anyway*. Because it was downloaded from the internet, Windows also tags it
+   with a "mark of the web" that can block it; clear that once before the first run:
+   ```powershell
+   Unblock-File "C:\Users\konst\Downloads\elisa-data-adapter-online-setup.exe"
+   ```
 3. **Updating is the same step, and the same file:** keep `elisa-data-adapter-online-setup.exe`
    and run it again whenever you want the latest — its name never changes between releases. No
    need to uninstall first.
