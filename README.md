@@ -18,8 +18,23 @@ The report layout is auto-detected per page (`detection.py`); no user input is r
 
 A page that matches none of these raises `UnknownReportKind`.
 
+## User interface
+Launched with a PDF path, the exe opens a small CustomTkinter window (dark theme) instead of a
+console: a progress bar while the PDF is processed, then a table of every report and its status
+(Inserted / Skipped / Failed) using the real `LaborbefundT` column names, plus a headline count.
+A **Licenses** button opens the third-party license texts. On error (unreadable PDF, or the
+Access DB can't be reached) it shows the message and stays open.
+
+Every run is logged to `%LOCALAPPDATA%\ELISA Data Adapter\logs\elisa-data-adapter.log`
+(rotating) — the exe installs to Program Files and runs as a normal user, so it can't log next to
+itself. Pass `--console` to get the old text output instead of the window (headless/field
+debugging): `elisa-data-adapter.exe --console <pdf>`.
+
 ## Layout
-- `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, ...)
+- `src/elisa_data_adapter/` — the package (`cli`, `service`, `parsers`, `repository`, `logs`, ...)
+- `src/elisa_data_adapter/ui/` — the CustomTkinter UI: `app` (window + threading), `report_table`
+  (pure, tested table builder), `licenses` (license viewer), `resources` (bundled-file lookup)
+- `src/third_party_licenses/` — license texts shown by the Licenses window, bundled into the exe
 - `src/launcher.py` — launcher entry point, frozen into `elisa-data-adapter.exe`
 - `src/elisa-data-adapter.spec` — PyInstaller spec; its `name=` sets the exe and onedir name
   (`elisa-data-adapter`)
@@ -44,10 +59,12 @@ This creates/updates `.venv` with the runtime deps (`pymupdf`, `pyodbc`) plus de
 
 ## Running without building the exe
 ```powershell
-uv run src\launcher.py --dry-run "<pdf path>"
+uv run src\launcher.py --dry-run "<pdf path>"          # opens the UI
+uv run src\launcher.py --console --dry-run "<pdf path>" # old text output
 ```
 `--dry-run` swaps in an in-memory `RecordingRepository`, so no database is touched. Without it, the
-tool connects to the hardcoded Access DB path above. Or run `uv run pytest` for the full test suite.
+tool connects to the hardcoded Access DB path above. `--console` skips the window and prints the
+report to stdout (the tests use this path). Or run `uv run pytest` for the full test suite.
 
 Exit codes: `0` success, `1` a known error occurred (e.g. unparseable PDF — message printed to
 stdout), `2` bad usage (no PDF path given).
@@ -178,15 +195,21 @@ Historical note: builds used to require a 32-bit Python (a separate `py32` conda
    *Offline fallback:* if a machine has no internet access, download the self-contained
    `elisa-data-adapter-setup-vX.Y.Z.exe` for the exact version instead and run that directly.
 6. The Access button runs the exe with the selected PDF's path (VBA, `Application.FileDialog` → `WScript.Shell.Run`).
-   Because the install path now contains a space, **both** the exe and the PDF path must be quoted.
-   Using `Chr(34)` for the quote characters keeps it readable:
+   The exe is now a **windowed GUI app**, so it no longer needs the old `cmd.exe /S /K` wrapper
+   (which would leave an empty terminal open next to the window). Run the exe directly. Because the
+   install path contains a space, **both** the exe and the PDF path must be quoted; `Chr(34)` for
+   the quote characters keeps it readable:
    ```vb
    Dim q As String: q = Chr(34)   ' a double-quote character
-   ' The extra outer pair (q & q ... & q & q) is stripped by cmd's /S rule, leaving: "exe" "pdf"
-   wsh.Run "cmd.exe /S /K " & q & q & _
-     "C:\Program Files\ELISA Data Adapter\elisa-data-adapter.exe" & q & " " & q & path & q & q, _
-     windowStyle, waitOnReturn
+   ' Run the GUI exe directly: "exe" "pdf". windowStyle 1 = normal; don't wait on return.
+   wsh.Run q & "C:\Program Files\ELISA Data Adapter\elisa-data-adapter.exe" & q & _
+     " " & q & path & q, 1, False
    ```
+
+   > **UI migration:** older installs launched the exe via `cmd.exe /S /K …` to keep the console
+   > output visible. Now that the exe shows its own window, update this VBA line on every client to
+   > run the exe directly (as above); otherwise an empty `cmd` window lingers beside the UI. Runs
+   > are also logged to `%LOCALAPPDATA%\ELISA Data Adapter\logs\`.
 
    > **One-time migration (v1.0.0):** the install path and exe name changed
    > (`C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe` →

@@ -11,6 +11,7 @@ authors = [
 dependencies = [
     "pymupdf==1.22.5",
     "pyodbc==5.1.0",
+    "customtkinter==5.2.2",
 ]
 
 [project.urls]

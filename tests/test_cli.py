@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ROOT, sample_pdf
 from elisa_data_adapter.cli import (
+    CONSOLE_FLAG,
     DRY_RUN_FLAG,
     EXIT_ERROR,
     EXIT_OK,
@@ -114,7 +115,8 @@ def test_broken_document_exits_with_an_error(tmpdir, capsys):
 @pytest.mark.parametrize("name", ["biochek", "idexx_titer_groups"])
 def test_entry_point_runs_as_a_subprocess(name):
     completed = subprocess.run(
-        [sys.executable, ENTRY_POINT, DRY_RUN_FLAG] + sample_pdf(name).split(" "),
+        [sys.executable, ENTRY_POINT, CONSOLE_FLAG, DRY_RUN_FLAG]
+        + sample_pdf(name).split(" "),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )

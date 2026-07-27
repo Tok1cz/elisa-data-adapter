@@ -10,6 +10,10 @@ DB_PATH = r"C:\synch\Server DB.accdb"
 
 DRY_RUN_FLAG = "--dry-run"
 
+# The exe shows the GUI by default; this flag forces the old text output, for
+# headless runs and field debugging (``elisa-data-adapter.exe --console <pdf>``).
+CONSOLE_FLAG = "--console"
+
 EXIT_OK = 0
 EXIT_USAGE = 2
 EXIT_ERROR = 1
