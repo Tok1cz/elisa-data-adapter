@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v0.4.0...v1.0.0) (2026-07-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* the app now installs to "C:\Program Files\ELISA Data Adapter\elisa-data-adapter.exe" instead of C:\Synch\pdf_elisa_reader_v1\py_elisa_reader.exe. Every client's Access VBA button must be updated to the new path (see README).
+
+### Features
+
+* install to Program Files, rename exe to elisa-data-adapter.exe ([0d642a3](https://github.com/Tok1cz/elisa-data-adapter/commit/0d642a3a66d9e30345e53c02743f035837afbc9b))
+
+
+### Documentation
+
+* recommend Unblock-File before first online installer run ([de1873d](https://github.com/Tok1cz/elisa-data-adapter/commit/de1873d35caff0a22c16b8b09b96818cce4364df))
+
 ## [0.4.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v0.3.0...v0.4.0) (2026-07-26)
 
 
