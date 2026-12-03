@@ -1,11 +1,17 @@
 from dataclasses import dataclass, replace
 from typing import Iterable, List, Optional, Sequence
 
-import fitz
+import pymupdf
 
 from .errors import DocumentError, ParseError
 
 TEXT_BLOCK = 0
+
+# The parsers address blocks by their number, so image blocks must be kept:
+# PyMuPDF up to 1.23 returned them by default, later versions only with this
+# flag. Do not move PyMuPDF past 1.24.x without re-checking real reports:
+# MuPDF 1.25 merges neighbouring lines into larger blocks.
+BLOCK_FLAGS = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
 
 
 @dataclass(frozen=True)
@@ -34,13 +40,16 @@ Page = List[Block]
 def load_pages(pdf_path: str) -> List[Page]:
     """Read every page of ``pdf_path`` as a list of blocks."""
     try:
-        document = fitz.open(pdf_path)
+        document = pymupdf.open(pdf_path)
     except Exception as error:
         raise DocumentError("Could not open {}: {}".format(pdf_path, error))
 
     with document:
         return [
-            [Block.from_tuple(raw) for raw in page.get_text("blocks")]
+            [
+                Block.from_tuple(raw)
+                for raw in page.get_text("blocks", flags=BLOCK_FLAGS)
+            ]
             for page in document.pages()
         ]
 

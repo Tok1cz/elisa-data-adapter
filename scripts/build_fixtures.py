@@ -13,7 +13,7 @@ Run with the elisa-data-adapter virtualenv, from anywhere:
 import os
 import sys
 
-import fitz
+import pymupdf
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "tests", "fixtures")
 PAGE_SIZE = (595, 842)
@@ -21,7 +21,7 @@ IMAGE = object()  # sentinel: insert a placeholder image block instead of text
 
 
 def placeholder_pixmap():
-    pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 40, 40))
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40))
     pix.set_rect(pix.irect, (222, 226, 230))
     return pix
 
@@ -53,10 +53,10 @@ def add_page(doc, blocks):
     placeholder = placeholder_pixmap()
     for item, top, height in layout:
         if item is IMAGE:
-            page.insert_image(fitz.Rect(20, top, 60, top + height), pixmap=placeholder)
+            page.insert_image(pymupdf.Rect(20, top, 60, top + height), pixmap=placeholder)
         else:
             page.insert_textbox(
-                fitz.Rect(20, top, 560, top + height),
+                pymupdf.Rect(20, top, 560, top + height),
                 item,
                 fontsize=7,
                 fontname="helv",
@@ -496,7 +496,7 @@ def main(names=None):
     for name, builder in targets.items():
         if names and name not in names:
             continue
-        doc = fitz.open()
+        doc = pymupdf.open()
         builder(doc)
         path = os.path.join(FIXTURES_DIR, name)
         doc.save(path)
