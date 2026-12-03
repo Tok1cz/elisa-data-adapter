@@ -35,9 +35,11 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # release-please bumps the version in pyproject.toml but has no native uv support, so it leaves
-  # uv.lock's own `version = "..."` stale — which makes `uv sync --locked` fail in CI. This job
-  # regenerates uv.lock on the Release PR branch so the lockfile matches the bumped version.
+  # release-please bumps the version in pyproject.toml and, via `extra-files` in
+  # release-please-config.json, also uv.lock's own `version = "..."`, so `uv sync --locked` passes.
+  # This job is the fallback: it regenerates uv.lock on the Release PR branch in case that misses.
+  # It only runs when release-please touched the Release PR — a chore-only push to main does not
+  # refresh it; then merge main into the Release PR branch and run `uv lock` by hand.
   # Note: the push below uses GITHUB_TOKEN, which does NOT re-trigger `on: pull_request` CI, so
   # re-run the PR's checks manually (or swap in a PAT) after this lands.
   update-lock:
