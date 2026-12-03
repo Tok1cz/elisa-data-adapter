@@ -99,9 +99,18 @@ def _read_pages(
             continue
         blocks, continuation_pages = stitch_report(pages, index, kind)
         consumed.update(continuation_pages)
-        outcome = _process(blocks, kind, repository)
-        progress(index + 1, total)
-        yield outcome
+        last_page = max([index] + continuation_pages)
+        for report in _reports(blocks, kind):
+            outcome = _process(report, kind, repository)
+            yield outcome
+        progress(last_page + 1, total)
+
+
+def _reports(blocks: Sequence[Block], kind: ReportKind) -> List[List[Block]]:
+    """The reports in stitched pages: BioChek runs several onto one page."""
+    if kind is ReportKind.BIOCHEK:
+        return parsers.split_reports(blocks)
+    return [list(blocks)]
 
 
 def _process(

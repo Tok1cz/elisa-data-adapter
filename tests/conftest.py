@@ -24,6 +24,10 @@ SAMPLE_PDFS = {
         FIXTURES_ROOT, "sample idexx titer groups.pdf"
     ),
     "mixed": os.path.join(FIXTURES_ROOT, "sample_mixed.pdf"),
+    # BioChek Software 2026.1 layout: reports run on across page breaks.
+    "biochek_continuous": os.path.join(
+        FIXTURES_ROOT, "sample_biochek_continuous.pdf"
+    ),
 }
 
 # The full real-customer corpus, kept locally only (gitignored, never committed).

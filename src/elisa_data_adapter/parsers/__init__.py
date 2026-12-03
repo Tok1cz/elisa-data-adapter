@@ -2,7 +2,7 @@ from typing import Callable, Sequence
 
 from ..blocks import Block
 from ..models import LabResult, ReportKind
-from .biochek import parse_biochek, parse_multi_flock, split_flocks
+from .biochek import parse_biochek, parse_multi_flock, split_flocks, split_reports
 from .idexx import parse_big_font, parse_small_font, parse_titer_groups
 
 PARSERS = {
@@ -27,4 +27,5 @@ __all__ = [
     "parse_small_font",
     "parse_titer_groups",
     "split_flocks",
+    "split_reports",
 ]

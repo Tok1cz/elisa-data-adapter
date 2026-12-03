@@ -155,6 +155,34 @@ def test_titer_group_document_yields_one_result_per_page(repository):
     assert [outcome.position_lab for outcome in outcomes[:5]] == [1, 2, 3, 4, 5]
 
 
+def test_biochek_reports_running_across_page_breaks_are_all_read(repository):
+    # Report 2 starts mid-page and report 3's header is split over two pages.
+    outcomes = list(read_document(sample_pdf("biochek_continuous"), repository))
+
+    assert [outcome.outcome for outcome in outcomes] == [Outcome.INSERTED] * 3
+    assert [outcome.result.values() for outcome in outcomes] == [
+        ("26-0001", "30/11/2026", "686", "Serum", "Stall:1-2", "ELISA",
+         "MG-BioChek", 6, 0, 6, 0, 51, 147),
+        ("26-0001", "30/11/2026", "686", "Serum", "Stall:1-2", "ELISA",
+         "MS-BioChek", 4, 0, 4, 0, 8, 112),
+        ("26-0001", "30/11/2026", "687", "Serum", "Stall:3", "ELISA",
+         "IBV-BioChek", 3, 3, 0, 0, 14276, 37),
+    ]
+    assert [outcome.position_lab for outcome in outcomes] == [1, 2, 3]
+
+
+def test_progress_reaches_the_end_of_a_continuous_biochek_document(repository):
+    calls = []
+
+    list(read_document(
+        sample_pdf("biochek_continuous"),
+        repository,
+        lambda done, total: calls.append((done, total)),
+    ))
+
+    assert calls[-1] == (3, 3)
+
+
 def test_continuation_pages_belong_to_the_preceding_report(repository):
     outcomes = list(read_document(sample_pdf("idexx_small_font"), repository))
 

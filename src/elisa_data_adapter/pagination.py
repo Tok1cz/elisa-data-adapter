@@ -6,11 +6,24 @@ from .models import ReportKind
 CONTINUATION_MARKERS_BIOCHEK = ("pos", "neg", "sus")
 CONTINUATION_MARKER_IDEXX = "Vertiefung"
 
+# Since BioChek Software 2026.1 reports run on without page breaks: a page can
+# end one report and start the next, and a header can be split across pages.
+# Every page of such a document carries the report title or the software
+# footer, so these pages are stitched to the run and split into reports later.
+BIOCHEK_PAGE_MARKERS = ("Bericht : Histogramm", "Printed by BioChek")
+
 
 def _continues_biochek(page: Sequence[Block]) -> bool:
     if not page:
         return False
-    return any(marker in page[0].text for marker in CONTINUATION_MARKERS_BIOCHEK)
+    if any(marker in page[0].text for marker in CONTINUATION_MARKERS_BIOCHEK):
+        return True
+    return any(
+        block.text.startswith(marker)
+        for block in page
+        if block.is_text
+        for marker in BIOCHEK_PAGE_MARKERS
+    )
 
 
 def _continues_idexx_small_font(page: Sequence[Block]) -> bool:

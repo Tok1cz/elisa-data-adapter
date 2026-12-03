@@ -46,6 +46,23 @@ def test_stitching_stops_at_the_next_report():
     assert len(blocks) == 4
 
 
+def test_continuous_biochek_pages_are_stitched_into_one_run():
+    # BioChek Software 2026.1 runs reports on without page breaks: a page may
+    # open with the rest of a header, and a new report may start mid-page.
+    footer = "Printed by BioChek Software Version 2026.1.9330.0 on 30.11.2026\n2/3\n"
+    pages = [
+        biochek_page("Firma :\n"),
+        [text(0, "Code :\nSAMPLE001\n"), text(1, footer)],
+        [text(0, "Musterlabor GmbH\n"), text(1, "Bericht : Histogramm/Blockdiagramm\n")],
+        [text(0, "Unrelated document content\n")],
+    ]
+
+    blocks, consumed = stitch_report(pages, 0, ReportKind.BIOCHEK)
+
+    assert consumed == [1, 2]
+    assert len(blocks) == 6
+
+
 def test_small_font_continuation_is_detected_by_the_well_header():
     pages = [
         idexx_small_font_page("Test\n"),
