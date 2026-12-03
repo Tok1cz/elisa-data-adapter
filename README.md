@@ -123,7 +123,7 @@ How to set up, build, package and release the tool.
 - `scripts/`: standalone dev tools (e.g. `inspect_access.py`, an Access-DB ODBC inspector)
 
 ### Setup
-Dependencies are managed with [uv](https://docs.astral.sh/uv/) via `pyproject.toml`/`uv.lock` (Python 3.8, pinned in `.python-version`).
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) via `pyproject.toml`/`uv.lock` (Python 3.13, pinned in `.python-version`).
 ```powershell
 uv sync
 ```
