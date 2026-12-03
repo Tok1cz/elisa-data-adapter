@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Features
+
+* support BioChek 2026.1 continuous report layout ([6624dd6](https://github.com/Tok1cz/elisa-data-adapter/commit/6624dd6942e06fa733da8112fcf9b430f03c0654))
+
+
+### Documentation
+
+* add UI screenshot and context to README ([9377129](https://github.com/Tok1cz/elisa-data-adapter/commit/937712907c99b0b6cab28575673d097a04dc19ab))
+
 ## [1.1.0](https://github.com/Tok1cz/elisa-data-adapter/compare/v1.0.0...v1.1.0) (2026-07-27)
 
 
