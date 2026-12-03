@@ -3,14 +3,14 @@ name = "elisa-data-adapter"
 version = "1.1.0"
 description = "Reads IDEXX and Biocheck Elisa PDFs and writes them to an MS Access database via ODBC"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.13"
 license = { text = "AGPL-3.0-or-later" }
 authors = [
     { name = "Konstantin Todte", email = "konstantin.todte@gmail.com" },
 ]
 dependencies = [
-    "pymupdf==1.22.5",
-    "pyodbc==5.1.0",
+    "pymupdf==1.24.14",
+    "pyodbc==5.5.0",
     "customtkinter==5.2.2",
 ]
 
