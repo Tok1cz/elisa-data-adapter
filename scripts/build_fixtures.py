@@ -7,10 +7,11 @@ lines up with the ``BLOCK_*`` constants in ``elisa_data_adapter.parsers``.
 
 Run with the elisa-data-adapter virtualenv, from anywhere:
 
-    python scripts/build_fixtures.py
+    python scripts/build_fixtures.py [fixture name ...]
 """
 
 import os
+import sys
 
 import fitz
 
@@ -402,7 +403,87 @@ def build_mixed(doc):
     )
 
 
-def main():
+# --------------------------------------------------------------------------
+# BioChek continuous layout (BioChek Software 2026.1 and later)
+# --------------------------------------------------------------------------
+
+CONTINUOUS_FOOTER = "Printed by BioChek Software Version 2026.1.0000.0 on 30.11.2026\n{}/3\n"
+
+
+def continuous_header(beleg_komplett, labor_nummer, stall):
+    """Report header up to the flock label; a logo image opens every report."""
+    return [
+        IMAGE,
+        "Musterlabor GmbH\nMusterweg 1\n12345 Berlin\n",
+        "Bericht : Histogramm/Blockdiagramm\n",
+        "Lab code :\n{}\n".format(labor_nummer),
+        "Kundenname :\nMusterhof\n",
+        "Firma :\n{}\n".format(beleg_komplett),
+        "Blutentnahmedatum :\n17.11.2026\n",
+        "Alter :\n0 Day(s)\n",
+        "Typ :\nGrosseltern- A\n",
+        "Code :\nSAMPLE001\n",
+        "Stallnummer :\n{}\n".format(stall),
+        "Grund :\nRoutine\n",
+    ]
+
+
+def continuous_summary(disease, titer, probenanzahl, neg, pos, cv):
+    return [
+        IMAGE,  # histogram
+        "Test\n{}\nLot:\nBC0001\n".format(disease),
+        "Blutentnahme :\n17.11.2026\nTest Datum :\n30.11.2026\n",
+        "Durchschnittstiter:\n{}\nNo. Proben:\n{}\n".format(titer, probenanzahl),
+        "Min.- Max. Titer:\n1 - 999\nNeg/Sus/Pos:\n{}/0/{}\n".format(neg, pos),
+        "Durchschnitts GMT:\n10\n",
+        "%CV:\n{}\n".format(cv),
+        "Erwarteter %CV:\n",
+        "VI Index:\n0\n",
+        "Proben ID\nVertiefung\nO.D.\nS/P Ratio\nTiter\nTiter Gruppe\nErgebnis\n",
+    ]
+
+
+def continuous_rows(first, last, result):
+    return [
+        "{:02d}\nA{:02d}\n0,100\n0,050\n50\n0\n{}\n".format(i, i, result)
+        for i in range(first, last + 1)
+    ]
+
+
+def build_biochek_continuous(doc):
+    """Three reports printed back to back without page breaks.
+
+    Report 2 starts in the middle of page 2 and the header of report 3 is
+    split across pages 2 and 3, the way BioChek Software 2026.1 prints.
+    """
+    page_1 = (
+        continuous_header("26-0001", "686", "Stall: 1-2")
+        + continuous_summary("Mg", 51, 6, 6, 0, 147)
+        + continuous_rows(1, 4, "neg")
+        + [CONTINUOUS_FOOTER.format(1)]
+    )
+    page_2 = (
+        continuous_rows(5, 6, "neg")
+        + ["Kommentar:\n"]
+        + continuous_header("26-0001", "686", "Stall: 1-2")
+        + continuous_summary("Ms", 8, 4, 4, 0, 112)
+        + continuous_rows(1, 4, "neg")
+        + ["Kommentar:\n"]
+        + continuous_header("26-0001", "687", "Stall: 3")[:6]
+        + [CONTINUOUS_FOOTER.format(2)]
+    )
+    page_3 = (
+        continuous_header("26-0001", "687", "Stall: 3")[6:]
+        + continuous_summary("IBV", 14276, 3, 0, 3, 37)
+        + continuous_rows(1, 3, "pos")
+        + ["Kommentar:\n", CONTINUOUS_FOOTER.format(3)]
+    )
+    for blocks in (page_1, page_2, page_3):
+        add_page(doc, blocks)
+
+
+def main(names=None):
+    """Write every fixture, or only the ones named on the command line."""
     targets = {
         "sample_biochek.pdf": build_biochek,
         "sample_biochek_multi_flock.pdf": build_biochek_multi_flock,
@@ -410,8 +491,11 @@ def main():
         "sample_idexx_big_font.pdf": build_idexx_big_font,
         "sample idexx titer groups.pdf": build_idexx_titer_groups,
         "sample_mixed.pdf": build_mixed,
+        "sample_biochek_continuous.pdf": build_biochek_continuous,
     }
     for name, builder in targets.items():
+        if names and name not in names:
+            continue
         doc = fitz.open()
         builder(doc)
         path = os.path.join(FIXTURES_DIR, name)
@@ -421,4 +505,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

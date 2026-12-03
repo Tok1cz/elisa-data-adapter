@@ -5,7 +5,7 @@ from elisa_data_adapter.errors import ParseError
 from elisa_data_adapter.models import ReportKind
 from elisa_data_adapter.parsers import parse
 from elisa_data_adapter.parsers._common import count_results, parse_comment
-from elisa_data_adapter.parsers.biochek import split_flocks
+from elisa_data_adapter.parsers.biochek import split_flocks, split_reports
 
 BIOCHEK_BLOCKS = {
     3: "Lab code :\n9929\n",
@@ -115,7 +115,36 @@ def test_biochek_report_without_lab_number_is_rejected():
     with pytest.raises(ParseError) as error:
         parse(ReportKind.BIOCHEK, without(BIOCHEK_BLOCKS, 3))
 
-    assert str(error.value) == "Missing lab number in block 3"
+    assert str(error.value) == "Missing lab number (no 'Lab code' block)"
+
+
+def test_biochek_fields_are_found_by_label_not_by_block_number():
+    # BioChek Software 2026.1 adds a logo block and lets reports start
+    # anywhere on a page, so the block numbers no longer line up.
+    shifted = [
+        Block(text=text, number=number + 40, block_type=0)
+        for number, text in sorted(BIOCHEK_BLOCKS.items())
+    ]
+
+    result = parse(ReportKind.BIOCHEK, shifted)
+
+    assert result.values() == parse(ReportKind.BIOCHEK, blocks(BIOCHEK_BLOCKS)).values()
+
+
+def test_biochek_reports_are_split_at_their_title():
+    leading = [Block("<image>", 0, 1), Block("Musterlabor GmbH\n", 1, 0)]
+    first = [Block("Bericht : Histogramm/Blockdiagramm\n", 2, 0), Block("a\n", 3, 0)]
+    second = [Block("Bericht : Histogramm/Blockdiagramm\n", 4, 0), Block("b\n", 5, 0)]
+
+    reports = split_reports(leading + first + second)
+
+    assert reports == [leading + first, second]
+
+
+def test_biochek_blocks_without_a_title_are_one_report():
+    run = blocks(BIOCHEK_BLOCKS)
+
+    assert split_reports(run) == [run]
 
 
 def test_biochek_report_with_unreadable_sample_count_is_rejected():

@@ -173,3 +173,5 @@ src/dist/
 tests/fixtures/private/
 temp/
 .vscode/settings.json
+
+.private/
